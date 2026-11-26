@@ -31,17 +31,18 @@ class CouplingLayer(nn.Module):
 
         layers = [
             nn.Linear(input_dim, hidden_size),
-            nn.ReLU()
+            nn.GELU()
         ]
 
         for _ in range(hidden_depth):
             layers.extend([
                 nn.Linear(hidden_size, hidden_size),
-                nn.ReLU()
+                nn.GELU()
             ])
 
         layers.append(nn.Linear(hidden_size, output_dim))
         self.network = nn.Sequential(*layers)
+        self.a = nn.Parameter(torch.zeros(1)+1.0)
 
     def forward(self, x: torch.Tensor, z: torch.Tensor, ldj: torch.Tensor, reverse: bool = False) -> Tuple[torch.Tensor, torch.Tensor]:
         """
@@ -51,7 +52,7 @@ class CouplingLayer(nn.Module):
         xid = torch.cat([x, id], dim=1)
 
         log_s_raw, b = self.network(xid).chunk(2, dim=1)
-        log_scale_stable = torch.tanh(log_s_raw)
+        log_scale_stable = self.a * torch.tanh(log_s_raw)
         scale = torch.exp(log_scale_stable)
 
         if not reverse:

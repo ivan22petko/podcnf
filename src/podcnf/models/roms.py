@@ -33,6 +33,20 @@ class TorchScaler(object):
         self.__scale = self.__scale.to(device)
         return self
 
+class FeatureScaler(TorchScaler):
+    def __init__(self, vmean, scale, feature_map = None):
+        super().__init__(vmean, scale)
+        self.feature_map = feature_map
+
+    def transform(self, xtilde):
+        if self.feature_map is not None:
+            return self.feature_map(super().transform(xtilde))
+        else:
+            return super().transform(xtilde)
+        
+    def inverse_transform(self, x):
+        raise RuntimeError("FeatureScaler does not support inverse_transform.")
+
 class GenerativeROM(object):
     def sample_latent_same_mu(self, muj, nrep):
         raise RuntimeError("No latent sampler defined.")
