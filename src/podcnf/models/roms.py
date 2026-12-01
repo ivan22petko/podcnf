@@ -170,10 +170,12 @@ class PODcnf(GenerativeROM):
         hidden_size = loaded_checkpoint['hidden_size']
         hidden_depth = loaded_checkpoint['hidden_depth']
 
-        dim_mu = mu_scaler.vmean.shape[0]
         dim_c = c_scaler.vmean.shape[0]
+        # inputs of the first layer = dim_c//2 + dim_x  ->  dim_x = columns after the (optional) feature map
+        dim_x = flow_dict['flows.0.network.0.weight'].shape[1] - dim_c // 2
+        # dim_mu = mu_scaler.vmean.shape[0]
 
-        flow = NormalizingFlow(dim_mu, dim_c, num_flows, hidden_size, hidden_depth, device)
+        flow = NormalizingFlow(dim_x, dim_c, num_flows, hidden_size, hidden_depth, device)
         flow.load_state_dict(flow_dict)
         
         flow.to(device)

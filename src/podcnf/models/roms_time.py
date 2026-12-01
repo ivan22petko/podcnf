@@ -18,7 +18,8 @@ class PODcnfTime(PODcnf):
     Same constructor as PODcnf: PODcnfTime(pod_matrix, cnf_model, mu_scaler, c_scaler).
 
     Shapes (n = number of reduced coefficients, N_h = full-order dofs):
-        mu : (p,)    physical parameters, WITHOUT time (p = cnf.dim_x - 1)
+        mu : (p,)    physical parameters, WITHOUT time and before the feature map
+                     (p = mu_scaler.vmean.shape[0] - 1)
         t  : (N_t,)  time instants
     """
 
@@ -42,12 +43,15 @@ class PODcnfTime(PODcnf):
         t = torch.as_tensor(t, dtype=torch.float32, device=dev).reshape(-1, 1)     # (N_t, 1)
         N_t = t.shape[0]
 
-        if mu.shape[1] != self.cnf.dim_x - 1:
-            raise ValueError(f"mu must have {self.cnf.dim_x - 1} entries (time excluded), got {mu.shape[1]}")
+        p = self.mu_scaler.vmean.shape[0] - 1      # raw columns of mu, time excluded (feature map not counted)
+        if mu.shape[1] != p:
+            raise ValueError(f"mu must have {p} entries (time excluded), got {mu.shape[1]}")
 
-        # Conditioning of ONE movie: (N_t, p+1), same mu on every row, t in the last column
+        # Conditioning of ONE movie: same mu on every row, t in the last column
+        #   before transform: [mu, t]                        -> (N_t, p+1)        e.g. (601, 7)
+        #   after  transform: scaling + optional feature map -> (N_t, cnf.dim_x)  e.g. (601, 20), (601, 7) without feature map
         X_one = self.mu_scaler.transform(torch.cat([mu.repeat(N_t, 1), t], dim=1))
-        # All movies stacked: [t1..tN, t1..tN, ...]  -> (n_movies*N_t, p+1)
+        # All movies stacked: [t1..tN, t1..tN, ...]  -> (n_movies*N_t, cnf.dim_x)
         X = X_one.repeat(n_movies, 1)
 
         # One latent per movie, repeated on its N_t rows: [z1..z1, z2..z2, ...] -> (n_movies*N_t, n)

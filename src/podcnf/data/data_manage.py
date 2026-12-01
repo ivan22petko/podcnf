@@ -52,7 +52,8 @@ def DataPreprocessing(mu, c,
             n_train, n_val, 
             BATCH_SIZE,  
             drop_last=False,
-            feature_map = None):
+            feature_map = None,
+            cweights = None):
     """
     Normalization of the data, it returns directly the data normalized given the
     parameters mu and the solution c.
@@ -65,6 +66,8 @@ def DataPreprocessing(mu, c,
 
     mean_mu, scale_mu = mu_train.mean(dim = 0), torch.sqrt(mu_train.var(dim = 0))
     mean_c, scale_c = c_train.mean(dim = 0), torch.sqrt(c_train.var(dim = 0))
+    if cweights is not None:
+        scale_c = scale_c /cweights
 
     mu_scaler = FeatureScaler(mean_mu, scale_mu, feature_map = feature_map)
     c_scaler = TorchScaler(mean_c, scale_c)
