@@ -65,7 +65,7 @@ def DataPreprocessing(mu, c,
     mu_test, c_test = mu[n_val:, :], c[n_val:, :]
 
     mean_mu, scale_mu = mu_train.mean(dim = 0), torch.sqrt(mu_train.var(dim = 0))
-    mean_c, scale_c = c_train.mean(dim = 0), torch.sqrt(c_train.var(dim = 0))
+    mean_c, scale_c = c_train.mean(dim = 0), torch.sqrt(c_train.var(dim = 0))[0]
     if cweights is not None:
         scale_c = scale_c /cweights
 
